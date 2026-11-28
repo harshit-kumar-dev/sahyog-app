@@ -4,7 +4,14 @@ import { Platform } from 'react-native';
 // Helper to get backend URL depending on platform (Web, Physical Device on Wi-Fi, or Emulator)
 const getBackendUrl = () => {
   if (process.env.EXPO_PUBLIC_BACKEND_URL) {
-    return process.env.EXPO_PUBLIC_BACKEND_URL;
+    let url = process.env.EXPO_PUBLIC_BACKEND_URL.trim();
+    if (url.endsWith('/')) {
+      url = url.slice(0, -1);
+    }
+    if (!url.endsWith('/api')) {
+      url = `${url}/api`;
+    }
+    return url;
   }
   // Connect to web localhost
   if (Platform.OS === 'web') {
