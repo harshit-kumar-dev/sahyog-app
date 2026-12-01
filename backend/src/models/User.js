@@ -44,7 +44,7 @@ const userSchema = new mongoose.Schema(
     },
     campus: {
       type: String,
-      default: 'Main Campus, Saij',
+      default: '',
       trim: true,
     },
     bio: {

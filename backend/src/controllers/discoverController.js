@@ -150,7 +150,7 @@ exports.discoverNearby = async (req, res) => {
           mentorId: m.userId._id,
           gender: m.userId.gender,
           college: m.userId.college || 'Swaminarayan University, Gandhinagar',
-          campus: m.userId.campus || 'Saij Campus',
+          campus: m.userId.college || 'Swaminarayan University, Gandhinagar',
           user: m.userId,
           zone: offset.zone,
           latitude: baseLat + offset.lat,
