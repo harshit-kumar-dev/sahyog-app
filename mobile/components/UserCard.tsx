@@ -53,11 +53,6 @@ export default function UserCard({
           <Text style={styles.college} numberOfLines={1}>
             {user.college || 'Swaminarayan University, Gandhinagar'}
           </Text>
-          {user.campus ? (
-            <Text style={styles.campus} numberOfLines={1}>
-              {user.campus}
-            </Text>
-          ) : null}
         </View>
       </View>
 

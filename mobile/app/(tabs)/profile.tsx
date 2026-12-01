@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, RefreshControl, TextInput, Linking } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, Alert, RefreshControl, TextInput, Linking, Modal, ActivityIndicator } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -29,6 +29,43 @@ export default function ProfileScreen() {
   const [other2Name, setOther2Name] = useState('');
   const [other2Url, setOther2Url] = useState('');
   const [savingSocials, setSavingSocials] = useState(false);
+
+  // Profile name editing state
+  const [isEditingProfile, setIsEditingProfile] = useState(false);
+  const [nameInput, setNameInput] = useState('');
+  const [savingProfile, setSavingProfile] = useState(false);
+
+  // Opens the edit name modal
+  const handleOpenEditProfile = () => {
+    setNameInput(user?.name || '');
+    setIsEditingProfile(true);
+  };
+
+  // Saves updated name to backend
+  const handleSaveProfileDetails = async () => {
+    if (!nameInput.trim()) {
+      Alert.alert('Validation Error', 'Name cannot be empty.');
+      return;
+    }
+    setSavingProfile(true);
+    try {
+      const res = await updateProfile({
+        name: nameInput.trim(),
+      });
+      if (res.data?.success) {
+        setUser((prev: any) => ({
+          ...prev,
+          name: nameInput.trim(),
+        }));
+        setIsEditingProfile(false);
+        Alert.alert('Profile Updated', 'Student name updated successfully!');
+      }
+    } catch (e: any) {
+      Alert.alert('Error', e.response?.data?.message || 'Failed to update student name.');
+    } finally {
+      setSavingProfile(false);
+    }
+  };
 
   // Load student profile and configured skills
   const loadProfile = useCallback(async () => {
@@ -174,7 +211,17 @@ export default function ProfileScreen() {
           <ProfileAvatar name={user ? user.name : 'Student'} imageUrl={user?.profileImage} gender={user?.gender} size={76} />
           <Text style={styles.profileName}>{user ? user.name : 'Campus Member'}</Text>
           <Text style={styles.profileCollege}>{user?.college || 'Swaminarayan University, Gandhinagar'}</Text>
-          <Text style={styles.profileCampus}>{user?.campus || 'Saij Campus'}</Text>
+
+          {/* Edit Name Button */}
+          <TouchableOpacity
+            style={styles.editProfileBtn}
+            onPress={handleOpenEditProfile}
+            activeOpacity={0.8}
+          >
+            <Ionicons name="create-outline" size={14} color={colors.primary} />
+            <Text style={styles.editProfileBtnText}>Edit Name</Text>
+          </TouchableOpacity>
+
           {user?.bio ? <Text style={styles.profileBio}>{user.bio}</Text> : null}
 
           {/* Credits and Karma Stats Row */}
@@ -558,6 +605,93 @@ export default function ProfileScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      {/* Edit Name Modal */}
+      <Modal
+        visible={isEditingProfile}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setIsEditingProfile(false)}
+      >
+        <TouchableOpacity
+          style={styles.modalOverlay}
+          activeOpacity={1}
+          onPress={() => setIsEditingProfile(false)}
+        >
+          <TouchableOpacity
+            style={styles.editModalContent}
+            activeOpacity={1}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.modalHeaderRow}>
+              <View>
+                <Text style={styles.modalTitle}>Edit Profile Name</Text>
+                <Text style={styles.modalSubtitle}>Update your student display name</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setIsEditingProfile(false)}
+                style={styles.modalCloseBtn}
+              >
+                <Ionicons name="close" size={20} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            {/* Name Input */}
+            <View style={styles.modalInputGroup}>
+              <Text style={styles.modalInputLabel}>Full Name</Text>
+              <TextInput
+                style={styles.modalTextInput}
+                placeholder="e.g. Harshit Kumar"
+                value={nameInput}
+                onChangeText={setNameInput}
+                placeholderTextColor="#94A3B8"
+              />
+            </View>
+
+            {/* Locked College Information */}
+            <View style={styles.lockedCollegeCard}>
+              <View style={styles.lockedCollegeHeader}>
+                <Ionicons name="school" size={15} color={colors.primary} />
+                <Text style={styles.lockedCollegeLabel}>College Affiliation (Locked)</Text>
+                <Ionicons name="lock-closed" size={12} color="#94A3B8" />
+              </View>
+              <Text style={styles.lockedCollegeValue}>
+                {user?.college || 'Swaminarayan University, Gandhinagar'}
+              </Text>
+              <Text style={styles.lockedCollegeNotice}>
+                College is verified during student registration and cannot be modified.
+              </Text>
+            </View>
+
+            {/* Actions */}
+            <View style={styles.modalActionRow}>
+              <TouchableOpacity
+                style={styles.modalCancelBtn}
+                onPress={() => setIsEditingProfile(false)}
+                activeOpacity={0.7}
+              >
+                <Text style={styles.modalCancelText}>Cancel</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={styles.modalSaveBtn}
+                onPress={handleSaveProfileDetails}
+                disabled={savingProfile}
+                activeOpacity={0.8}
+              >
+                {savingProfile ? (
+                  <ActivityIndicator size="small" color="#FFFFFF" />
+                ) : (
+                  <>
+                    <Ionicons name="checkmark-circle" size={16} color="#FFFFFF" />
+                    <Text style={styles.modalSaveText}>Save Name</Text>
+                  </>
+                )}
+              </TouchableOpacity>
+            </View>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -595,6 +729,23 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: colors.textMuted,
     marginTop: 2,
+  },
+  editProfileBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF7ED',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+    borderRadius: 20,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+    marginTop: 8,
+    gap: 6,
+  },
+  editProfileBtnText: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: colors.primaryDark,
   },
   profileBio: {
     fontSize: 13,
@@ -812,5 +963,130 @@ const styles = StyleSheet.create({
     color: colors.error,
     fontWeight: '700',
     fontSize: 14,
+  },
+  /* Modal Styles for Editing Profile Details */
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.65)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+  },
+  editModalContent: {
+    width: '100%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 22,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 20,
+    elevation: 8,
+  },
+  modalHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 18,
+  },
+  modalTitle: {
+    fontSize: 18,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  modalSubtitle: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  modalCloseBtn: {
+    padding: 4,
+  },
+  modalInputGroup: {
+    marginBottom: 14,
+  },
+  modalInputLabel: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+    marginBottom: 6,
+  },
+  modalTextInput: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    paddingHorizontal: 14,
+    paddingVertical: 10,
+    fontSize: 14,
+    color: colors.textPrimary,
+  },
+  lockedCollegeCard: {
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1,
+    borderColor: '#E2E8F0',
+    borderRadius: 12,
+    padding: 12,
+    marginBottom: 20,
+  },
+  lockedCollegeHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 4,
+  },
+  lockedCollegeLabel: {
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  lockedCollegeValue: {
+    fontSize: 13,
+    fontWeight: '600',
+    color: colors.textPrimary,
+    marginTop: 2,
+  },
+  lockedCollegeNotice: {
+    fontSize: 11,
+    color: '#94A3B8',
+    marginTop: 4,
+    lineHeight: 15,
+  },
+  modalActionRow: {
+    flexDirection: 'row',
+    gap: 12,
+  },
+  modalCancelBtn: {
+    flex: 1,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  modalCancelText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#475569',
+  },
+  modalSaveBtn: {
+    flex: 1.5,
+    paddingVertical: 12,
+    borderRadius: 12,
+    backgroundColor: colors.primary,
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 6,
+    shadowColor: colors.primary,
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  modalSaveText: {
+    fontSize: 14,
+    fontWeight: '700',
+    color: '#FFFFFF',
   },
 });

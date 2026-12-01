@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useCallback } from 'react';
-import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, RefreshControl, TouchableOpacity, Image, Modal, Alert } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
@@ -24,6 +24,10 @@ export default function HomeScreen() {
   const [sentRequests, setSentRequests] = useState<any[]>([]);
   const [refreshing, setRefreshing] = useState(false);
   const [searchQuery, setSearchQuery] = useState('');
+
+  // Campus scope dropdown state
+  const [campusMode, setCampusMode] = useState<'My Campus' | 'Nearby Campus'>('My Campus');
+  const [showCampusModal, setShowCampusModal] = useState(false);
 
   // Loads profile info, mentors, workshops, and scheduled sessions from backend API
   const loadData = useCallback(async () => {
@@ -132,9 +136,22 @@ export default function HomeScreen() {
               />
               <Text style={styles.brandLogo}>Sahyog</Text>
             </View>
-            <Text style={styles.greetingText} numberOfLines={1}>
-              Welcome, {user ? user.name.split(' ')[0] : 'Student'} • Swaminarayan Univ
-            </Text>
+
+            <View style={styles.campusGreetingRow}>
+              {/* Campus Scope Dropdown Button */}
+              <TouchableOpacity
+                style={styles.campusDropdownBtn}
+                onPress={() => setShowCampusModal(true)}
+                activeOpacity={0.8}
+              >
+                <Ionicons name="location-sharp" size={11} color={colors.primary} />
+                <Text style={styles.campusDropdownBtnText}>{campusMode}</Text>
+                <Ionicons name="chevron-down" size={11} color="#64748B" />
+              </TouchableOpacity>
+              <Text style={styles.greetingText} numberOfLines={1}>
+                • {user ? user.name.split(' ')[0] : 'Student'}
+              </Text>
+            </View>
           </View>
 
           <View style={styles.headerRight}>
@@ -286,6 +303,116 @@ export default function HomeScreen() {
           <Text style={styles.noResultsText}>No workshops found matching &quot;{searchQuery}&quot;</Text>
         )}
       </ScrollView>
+
+      {/* Campus Selector Dropdown Modal */}
+      <Modal
+        visible={showCampusModal}
+        transparent
+        animationType="fade"
+        onRequestClose={() => setShowCampusModal(false)}
+      >
+        <TouchableOpacity
+          style={styles.dropdownOverlay}
+          activeOpacity={1}
+          onPress={() => setShowCampusModal(false)}
+        >
+          <TouchableOpacity
+            style={styles.dropdownCard}
+            activeOpacity={1}
+            onPress={(e) => e.stopPropagation()}
+          >
+            <View style={styles.dropdownHeaderRow}>
+              <View>
+                <Text style={styles.dropdownHeader}>Select Campus Scope</Text>
+                <Text style={styles.dropdownSubheader}>Choose which campus peers to explore</Text>
+              </View>
+              <TouchableOpacity
+                onPress={() => setShowCampusModal(false)}
+                style={styles.dropdownCloseBtn}
+              >
+                <Ionicons name="close" size={18} color="#64748B" />
+              </TouchableOpacity>
+            </View>
+
+            {/* My Campus Option */}
+            <TouchableOpacity
+              style={[
+                styles.dropdownItem,
+                campusMode === 'My Campus' && styles.dropdownItemActive,
+              ]}
+              onPress={() => {
+                setCampusMode('My Campus');
+                setShowCampusModal(false);
+              }}
+              activeOpacity={0.7}
+            >
+              <View style={styles.dropdownItemLeft}>
+                <View
+                  style={[
+                    styles.dropdownIconCircle,
+                    campusMode === 'My Campus' && styles.dropdownIconCircleActive,
+                  ]}
+                >
+                  <Ionicons
+                    name="school"
+                    size={18}
+                    color={campusMode === 'My Campus' ? colors.primaryDark : '#64748B'}
+                  />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <Text
+                    style={[
+                      styles.dropdownItemTitle,
+                      campusMode === 'My Campus' && styles.dropdownItemTitleActive,
+                    ]}
+                  >
+                    My Campus
+                  </Text>
+                  <Text style={styles.dropdownItemSubtitle}>
+                    {user?.college || 'Swaminarayan University, Gandhinagar'}
+                  </Text>
+                </View>
+              </View>
+              {campusMode === 'My Campus' && (
+                <Ionicons name="checkmark-circle" size={18} color={colors.primary} />
+              )}
+            </TouchableOpacity>
+
+            {/* Nearby Campus Option */}
+            <TouchableOpacity
+              style={styles.dropdownItem}
+              onPress={() => {
+                setShowCampusModal(false);
+                setTimeout(() => {
+                  Alert.alert(
+                    'Feature Under Progress',
+                    'Nearby campus peer discovery and multi-university collaboration is currently under development. Stay tuned for future updates!'
+                  );
+                }, 250);
+              }}
+              activeOpacity={0.7}
+            >
+              <View style={styles.dropdownItemLeft}>
+                <View style={styles.dropdownIconCircle}>
+                  <Ionicons name="map-outline" size={18} color="#94A3B8" />
+                </View>
+                <View style={{ flex: 1 }}>
+                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+                    <Text style={styles.dropdownItemTitle}>Nearby Campus</Text>
+                    <View style={styles.badgeSoon}>
+                      <Text style={styles.badgeSoonText}>In Progress</Text>
+                    </View>
+                  </View>
+                  <Text style={styles.dropdownItemSubtitle}>
+                    Discover students & mentors from neighboring institutes
+                  </Text>
+                </View>
+              </View>
+              <Ionicons name="chevron-forward" size={16} color="#CBD5E1" />
+            </TouchableOpacity>
+          </TouchableOpacity>
+        </TouchableOpacity>
+      </Modal>
     </SafeAreaView>
   );
 }
@@ -328,11 +455,32 @@ const styles = StyleSheet.create({
     color: '#0F172A',
     letterSpacing: -0.6,
   },
+  campusGreetingRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 4,
+  },
+  campusDropdownBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: '#FFF7ED',
+    borderWidth: 1,
+    borderColor: '#FED7AA',
+    borderRadius: 14,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    gap: 4,
+  },
+  campusDropdownBtnText: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: colors.primaryDark,
+  },
   greetingText: {
     fontSize: 12,
-    fontWeight: '500',
+    fontWeight: '600',
     color: colors.textSecondary,
-    marginTop: 2,
   },
   headerRight: {
     flexDirection: 'row',
@@ -420,5 +568,101 @@ const styles = StyleSheet.create({
     fontStyle: 'italic',
     paddingVertical: 12,
     textAlign: 'center',
+  },
+  /* Campus Dropdown Modal Styles */
+  dropdownOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(15, 23, 42, 0.55)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    paddingHorizontal: 22,
+  },
+  dropdownCard: {
+    width: '100%',
+    maxWidth: 340,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 20,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 8 },
+    shadowOpacity: 0.15,
+    shadowRadius: 18,
+    elevation: 8,
+  },
+  dropdownHeaderRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'flex-start',
+    marginBottom: 16,
+  },
+  dropdownHeader: {
+    fontSize: 16,
+    fontWeight: '800',
+    color: colors.textPrimary,
+  },
+  dropdownSubheader: {
+    fontSize: 12,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  dropdownCloseBtn: {
+    padding: 4,
+  },
+  dropdownItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    paddingVertical: 12,
+    paddingHorizontal: 12,
+    borderRadius: 14,
+    backgroundColor: '#F8FAFC',
+    borderWidth: 1.5,
+    borderColor: '#E2E8F0',
+    marginBottom: 10,
+  },
+  dropdownItemActive: {
+    backgroundColor: '#FFF7ED',
+    borderColor: colors.primary,
+  },
+  dropdownItemLeft: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    flex: 1,
+  },
+  dropdownIconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    backgroundColor: '#F1F5F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  dropdownIconCircleActive: {
+    backgroundColor: '#FFEDD5',
+  },
+  dropdownItemTitle: {
+    fontSize: 13,
+    fontWeight: '700',
+    color: colors.textPrimary,
+  },
+  dropdownItemTitleActive: {
+    color: colors.primaryDark,
+  },
+  dropdownItemSubtitle: {
+    fontSize: 11,
+    color: colors.textSecondary,
+    marginTop: 2,
+  },
+  badgeSoon: {
+    backgroundColor: '#FEF3C7',
+    paddingHorizontal: 6,
+    paddingVertical: 2,
+    borderRadius: 6,
+  },
+  badgeSoonText: {
+    fontSize: 9,
+    fontWeight: '800',
+    color: '#D97706',
   },
 });

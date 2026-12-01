@@ -44,9 +44,10 @@ export default function LoginScreen() {
     }
   };
 
-  // Quick Demo Login for presentation/viva testing
-  const handleQuickLogin = async () => {
-    await performLogin('harshit@sahyog.edu', 'password123');
+  // Quick Fill Demo Credentials into input fields without auto-submitting
+  const handleQuickFill = () => {
+    setEmail('harshit@sahyog.edu');
+    setPassword('password123');
   };
 
   return (
@@ -121,10 +122,10 @@ export default function LoginScreen() {
               style={{ marginTop: 10 }}
             />
 
-            {/* Quick Demo Login Pill for quick viva evaluation */}
-            <TouchableOpacity style={styles.quickLoginBtn} onPress={handleQuickLogin} activeOpacity={0.8}>
+            {/* Quick Auto-fill Credentials Pill */}
+            <TouchableOpacity style={styles.quickLoginBtn} onPress={handleQuickFill} activeOpacity={0.8}>
               <Ionicons name="flash" size={16} color={colors.primaryDark} />
-              <Text style={styles.quickLoginText}>Quick Demo Login (Student Profile)</Text>
+              <Text style={styles.quickLoginText}>Quick Auto-fill</Text>
             </TouchableOpacity>
 
             <View style={styles.footerLink}>

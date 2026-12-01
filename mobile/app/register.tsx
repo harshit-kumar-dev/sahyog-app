@@ -19,7 +19,6 @@ export default function RegisterScreen() {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [college, setCollege] = useState('Swaminarayan University, Gandhinagar');
-  const [campus, setCampus] = useState('Main Campus, Saij');
   const [bio, setBio] = useState('');
   const [loading, setLoading] = useState(false);
 
@@ -36,7 +35,6 @@ export default function RegisterScreen() {
         email: email.trim(),
         password,
         college,
-        campus,
         bio: bio.trim() || 'Eager to exchange skills and learn with fellow campus students!',
       });
 
@@ -130,15 +128,10 @@ export default function RegisterScreen() {
             />
 
             <InputField
-              label="College"
+              label="College (Permanent)"
               value={college}
               onChangeText={setCollege}
-            />
-
-            <InputField
-              label="Campus / Location"
-              value={campus}
-              onChangeText={setCampus}
+              placeholder="e.g. Swaminarayan University, Gandhinagar"
             />
 
             <InputField
